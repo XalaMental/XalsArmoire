@@ -1,5 +1,20 @@
 # Xal's Armoire - Changelog
 
+## 1.6.0 - November 6, 2026
+
+---
+
+WoW Forever has transmog too, and the same old problem: the game tells you which looks you're missing but not where any of them come from. I didn't want to put out a version that only listed names, so I went through the whole vanilla item list and wrote up where nearly every wearable look comes from: the dungeon and raid bosses, the quests and who starts them, the vendors, the crafted gear and the open-world drops, with a Set Waypoint on the vendors and quest-givers. It runs from the same download as Retail, and nothing changes for you there.
+
+Thanks for being part of the Xal family.
+
+### 🆕 New
+
+- **WoW Forever support** - Armoire now works on WoW Forever, from the same download as Retail.
+- **Where every vanilla look comes from** - boss drops across all 28 dungeons and raids, quest rewards and who starts the quest, vendors (including reputation and PvP), crafted gear and open-world drops. Nearly nine in ten wearable items are covered.
+- **Set Waypoint on Forever** - vendors and quest-givers get a pin on your map, or a TomTom arrow if you use it.
+- **Open-world drops and chests** - looks that drop from creatures out in the world, or sit in chests and containers, now say what drops them and where, and show up on the Zone tab when you're standing there.
+
 ## 1.5.2 - October 24, 2026
 
 ---
