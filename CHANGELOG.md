@@ -1,5 +1,17 @@
 # Xal's Armoire - Changelog
 
+## 1.6.1 - November 6, 2026
+
+---
+
+1.6.0 went out with WoW Forever support, but the pages that tell you about the addon were still describing a Retail-only one, and I'd rather you didn't have to find out what it does from the changelog. So this is a small catch-up: the GitHub and CurseForge pages now cover Forever, the delve data, the waypoints and the item markers. Nothing changes in game.
+
+Thanks for being part of the Xal family.
+
+### ⚙️ Changed
+
+- **The GitHub and CurseForge pages** - they now describe WoW Forever support, the delve data, Set Waypoint and the missing-look markers, and the current commands.
+
 ## 1.6.0 - November 6, 2026
 
 ---
