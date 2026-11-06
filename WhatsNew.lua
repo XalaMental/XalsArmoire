@@ -27,19 +27,36 @@ local Brand = addonTable.BrandStyle
 -- ── Update this block every release to match CHANGELOG.md ──────
 -- (no "version" field here on purpose - see note above)
 W.WHATS_NEW = {
-    date = "October 24, 2026",
-    intro = "Delve looks now say where they come from, and the tracker jumps to the dungeon or raid you're standing in.",
+    date = "November 6, 2026",
+    intro = "Armoire now works on WoW Forever too, from the same download.",
     sections = {
         { heading = "New", items = {
-            "Looks from the Labyrinth of Kindo'jan, and from Zah'ran, the vendor at the end of a delve, now show where they come from. The Labyrinth ones have a Set Waypoint to its entrance.",
-            "Open the tracker inside a raid or dungeon and it jumps to that instance, at the top and opened up.",
+            "A WoW Forever version, with a full write-up of where each vanilla look comes from.",
         } },
-        { heading = "Fixed", items = {
-            "The Raids and Dungeons tabs could error and keep showing the old list until you scrolled.",
-            "The What's New window now grows to fit all of its text.",
+        { heading = "Good to know", items = {
+            "Nothing changes in how Armoire works on Retail.",
         } },
     },
 }
+-- WoW Forever has its own release notes - the Retail ones above talk about
+-- delves and expansions that don't exist there.
+W.WHATS_NEW_FOREVER = {
+    date = "November 6, 2026",
+    intro = "Armoire is now on WoW Forever: every vanilla look you're missing, and where each one comes from.",
+    sections = {
+        { heading = "New", items = {
+            "A tracker of every look you don't own yet, with where it comes from: boss drops in every dungeon and raid, quest rewards and who starts them, vendors, crafted gear and open-world drops.",
+            "Set Waypoint buttons on vendors and quest-givers - a pin on your map, or in TomTom if you use it.",
+            "A small wardrobe icon on missing looks in your loot, vendor windows and quest rewards, plus a line on item tooltips.",
+            "Zone, All, Raids and Dungeons tabs, a count badge on the zone icon, and favorites (right-click a row).",
+        } },
+        { heading = "Good to know", items = {
+            "A look with no recorded source just shows the game's own label for how it's obtained.",
+        } },
+    },
+}
+
+local FOREVER = WOW_PROJECT_CAMELOT ~= nil and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT
 
 -- ── Version check ────────────────────────────────────────────
 -- C_AddOns.GetAddOnMetadata is the current namespaced API (available on
@@ -98,7 +115,7 @@ local function BuildFrame(installedVersion)
     Brand.ApplyBackground(f)
     Brand.DrawBorder(f, 1)
 
-    local data = W.WHATS_NEW
+    local data = FOREVER and W.WHATS_NEW_FOREVER or W.WHATS_NEW
     Brand.Title(f, "What's New", 26, "TOP", f, "TOP", 0, -24)
 
     -- Standing Discord link, top-right - present on every version's splash,
