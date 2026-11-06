@@ -15,6 +15,12 @@ local Data   = addonTable.AppearanceData
 
 local WIN_W, WIN_H = 430, 470
 
+-- WoW Forever tells every source table's items apart by itemID alone: the
+-- game's own source type on a vanilla item isn't something this addon has
+-- verified, so a researched entry is shown whenever one exists. On Retail the
+-- source type still decides which table is consulted.
+local FOREVER = WOW_PROJECT_CAMELOT ~= nil and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT
+
 local frame
 
 -- Blizzard's own quality colours, so an epic reads epic.
@@ -272,7 +278,7 @@ function Detail:Show(entry)
         local st, itemID = d.sourceType, d.itemID
 
         -- Quest.
-        if st == 2 then
+        if FOREVER or st == 2 then
             researchable = true
             local q = itemID and addonTable.QuestSources and addonTable.QuestSources[itemID]
             if q and q.quest then
@@ -298,12 +304,19 @@ function Detail:Show(entry)
                         end
                     end
                 end
+                if q.zone and q.zone ~= "" then
+                    line = line .. "\n   |cff999999" .. q.zone .. "|r"
+                end
+                if FOREVER and q.note and q.note ~= "" then
+                    line = line .. "\n   |cff999999" .. q.note .. "|r"
+                end
                 Add(line, waypointLoc)
             end
+        end
 
         -- Vendor. One item can be sold by several NPCs, so every one is listed
         -- rather than picking a winner.
-        elseif st == 3 then
+        if FOREVER or st == 3 then
             researchable = true
             local v = itemID and addonTable.VendorSources and addonTable.VendorSources[itemID]
             if v then
@@ -366,7 +379,9 @@ function Detail:Show(entry)
         -- Profession. Was wrongly checking 8 - confirmed live 2026-08-31 the
         -- real Profession sourceType is 6 (see the note on FALLBACK_SOURCE in
         -- AppearanceData.lua). This branch never matched anything before.
-        elseif st == 6 then
+        end
+
+        if FOREVER or st == 6 then
             researchable = true
             local p = itemID and addonTable.ProfessionSources
                 and addonTable.ProfessionSources[itemID]
@@ -387,7 +402,9 @@ function Detail:Show(entry)
         -- confirmed live 2026-08-31 the real Achievement sourceType is 5.
         -- This branch used to silently mark Trading Post items "researchable"
         -- and never match a real achievement item at all.
-        elseif st == 5 then
+        end
+
+        if FOREVER or st == 5 then
             researchable = true
             local a = itemID and addonTable.AchievementSources
                 and addonTable.AchievementSources[itemID]
@@ -419,6 +436,20 @@ function Detail:Show(entry)
                 line = line .. "\n   |cff999999" .. dv.entrance .. "|r"
             end
             Add(line, dv.waypoint)
+        end
+    end
+
+    -- Open-world drops, chests and containers (WoW Forever data): a plain line
+    -- naming what drops it, then the zones involved. Read for every item.
+    for i = 1, #details do
+        local ds = details[i].itemID and addonTable.DropSources
+            and addonTable.DropSources[details[i].itemID]
+        if ds and ds.text then
+            local line = ds.text
+            if ds.zones and #ds.zones > 0 then
+                line = line .. "\n   |cff999999" .. table.concat(ds.zones, ", ") .. "|r"
+            end
+            Add(line)
         end
     end
 
@@ -495,8 +526,9 @@ function Detail:Show(entry)
             -- plainly - "Quest" or "Vendor" on its own is useless, and
             -- pretending otherwise is worse than admitting the gap.
             status = "This comes from " .. Data:SourceLabel(entry.sourceType):lower() ..
-                ", but the details aren't written up yet. Midnight, The War Within " ..
-                "and Dragonflight are covered so far."
+                (FOREVER and ", but there's no write-up for it yet."
+                or ", but the details aren't written up yet. Midnight, The War Within " ..
+                "and Dragonflight are covered so far.")
         elseif entry.sourceType == 0 then
             -- Verified during research: Blizzard's own data carries no
             -- source for these, and Wowhead derives its source panels from
