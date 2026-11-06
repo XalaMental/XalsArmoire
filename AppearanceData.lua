@@ -998,6 +998,14 @@ function Data:PlacesFor(entry)
         if q then
             add(q.start)
             add(q.note)
+            add(q.zone)
+        end
+
+        -- Open-world drops and chests (WoW Forever data): the zones they're
+        -- found in.
+        local ds = addonTable.DropSources and addonTable.DropSources[itemID]
+        if ds then
+            for i = 1, #(ds.zones or {}) do add(ds.zones[i]) end
         end
 
         -- Delve-only looks: the delve's own name, so the Zone tab matches
