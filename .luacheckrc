@@ -65,6 +65,8 @@ read_globals = {
     "C_Map",
     "C_SuperTrack",
     "UiMapPoint",
+    "WOW_PROJECT_CAMELOT",
+    "WOW_PROJECT_ID",
     "LootFrame",
     "ScrollUtil",
     "MerchantFrame",
