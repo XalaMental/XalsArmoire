@@ -32,6 +32,10 @@ local function ShowHelp()
         "- dump everything the client knows about one appearance" .. RESET)
     print("  " .. WHITE .. "/xao zone" .. RESET .. " " .. GREY ..
         "- check why the floating zone icon is or isn't showing" .. RESET)
+    print("  " .. WHITE .. "/xao cancel" .. RESET .. " " .. GREY ..
+        "- stop the waypoint arrow / route" .. RESET)
+    print("  " .. WHITE .. "/xao whatsnew" .. RESET .. " " .. GREY ..
+        "- show the What's New window again" .. RESET)
     print("  " .. WHITE .. "/xao options" .. RESET .. " " .. GREY ..
         "- open the settings window" .. RESET)
     print("  " .. WHITE .. "/xao help" .. RESET .. " " .. GREY ..
@@ -297,6 +301,16 @@ function ChatCommands:Handle(input)
 
     elseif cmd == "collection" then
         addonTable.CollectionWindow:Toggle()
+
+    elseif cmd == "cancel" then
+        if addonTable.Waypoint:CancelAll() then
+            Say("route cancelled.")
+        else
+            Say("no route of ours was running.")
+        end
+
+    elseif cmd == "whatsnew" then
+        addonTable.WhatsNew:Show()
 
     elseif cmd == "dump" then
         Data:Dump()
