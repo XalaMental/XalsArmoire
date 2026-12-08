@@ -180,8 +180,17 @@ function Data:Build()
     wipe(self.pendingByItem)
     wipe(self.skipped)
 
-    self.stats.total, self.stats.collected = 0, 0
+    -- Bumped every real rebuild. A ResolveAll pass in flight when a rescan
+    -- calls Refresh() mid-resolve is iterating a queue of entry objects that
+    -- Build() has just thrown away and replaced - letting it finish anyway and
+    -- set resolvedAll = true would falsely claim the BRAND NEW entries are
+    -- resolved, and since ResolveAll bails out whenever resolvedAll is already
+    -- true, nothing could trigger a real resolve again for the rest of the
+    -- session (the zone alert icon then never appeared). The passes check this
+    -- before trusting their own completion.
+    self.buildGeneration = (self.buildGeneration or 0) + 1
 
+    self.stats.total, self.stats.collected = 0, 0
     -- Pass 1: armor, via a TransmogLocation per equipment slot.
     local armorSeen = {}
     for i = 1, #ARMOR_SLOTS do
@@ -233,8 +242,13 @@ function Data:Build()
         return a.id < b.id
     end)
 
-    self.built = true
-    return true
+    -- Every player always has real armor categories, so coming back with zero
+    -- is never a legitimate empty state - it means the transmog API just
+    -- wasn't ready the instant this ran (e.g. PLAYER_LOGIN). Leaving `built`
+    -- false lets a later Ensure() retry for real instead of locking in an
+    -- empty result that only a rescan event would ever undo.
+    self.built = #self.categories > 0
+    return self.built
 end
 
 function Data:CountUnresolved()
@@ -725,6 +739,8 @@ function Data:ResolveAll(onProgress)
     if self.resolvingAll then return end
     self.resolvingAll = true
 
+    local myGeneration = self.buildGeneration
+
     local queue = {}
     for i = 1, #self.categories do
         local bucket = self.byCategory[self.categories[i].id]
@@ -736,6 +752,16 @@ function Data:ResolveAll(onProgress)
 
     local i = 0
     C_Timer.NewTicker(0.01, function(ticker)
+        -- A rescan rebuilt the data out from under this pass - these entries
+        -- no longer exist in self.byCategory. Stop touching them and DON'T
+        -- claim resolvedAll, so the real resolve can still run. (Refresh()
+        -- already reset the flags; a newer pass may own them now, so they are
+        -- left alone here.)
+        if self.buildGeneration ~= myGeneration then
+            ticker:Cancel()
+            return
+        end
+
         local stop = math.min(i + CHUNK, total)
         while i < stop do
             i = i + 1
@@ -745,6 +771,12 @@ function Data:ResolveAll(onProgress)
             ticker:Cancel()
             self.resolvedAll  = true
             self.resolvingAll = false
+            -- The zone alert icon can only count entries that have resolved,
+            -- so it has to be told the moment they have - on Forever nothing
+            -- else (no collection events at login) would ever prompt it.
+            if addonTable.ZoneAlertIcon and addonTable.ZoneAlertIcon.UpdateVisibility then
+                addonTable.ZoneAlertIcon:UpdateVisibility()
+            end
         end
         if onProgress then onProgress(i, total, i >= total) end
     end)
@@ -823,6 +855,7 @@ function Data:RefinePlaces(onProgress)
         end
     end
 
+    local myGeneration = self.buildGeneration
     local i, total = 0, #queue
     if total == 0 then
         self.refiningPlaces = false
@@ -832,6 +865,11 @@ function Data:RefinePlaces(onProgress)
     end
 
     C_Timer.NewTicker(0.01, function(ticker)
+        if self.buildGeneration ~= myGeneration then
+            ticker:Cancel()
+            return
+        end
+
         local stop = math.min(i + 60, total)
         while i < stop do
             i = i + 1
