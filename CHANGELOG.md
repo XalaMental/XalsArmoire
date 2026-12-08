@@ -1,5 +1,26 @@
 # Xal's Armoire - Changelog
 
+## 1.7.0 - December 8, 2026
+
+---
+
+Armoire already flagged a missing look on loot and at vendors, and honestly, I thought your bags were part of that too. They weren't, so now they are, including the popular bag addons. You can also follow an arrow to the nearest vendor selling a look, and the zone alert now shows up when you log in.
+
+Thanks for being part of the Xal family.
+
+### 🆕 New
+
+- **Marks in your bags** - a wardrobe icon on any item with a look you don't have yet, in Blizzard's bags, Baganator, Bagnon, Combuctor, BetterBags, ElvUI, EllesmereUI Bags and AdiBags.
+- **Color skins** - pick the colors every Armoire window uses.
+- **New settings window** - a page for each kind of setting, including size, position and on/off for the zone alert.
+- **Our own waypoint arrow** - Set Waypoint now points an arrow with the distance, with pins on your minimap and world map.
+- **Go to nearest vendor** - picks the closest vendor selling the look, with a Cancel route link beside it.
+- **/xao cancel and /xao whatsnew** - stop the arrow, or bring this release's notes back up.
+
+### 🔧 Fixed
+
+- **Zone alert** - it could fail to show up after logging in.
+- **Favorites** - right-clicking a row works again.
 ## 1.6.1 - November 6, 2026
 
 ---
