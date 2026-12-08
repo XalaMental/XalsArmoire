@@ -12,9 +12,17 @@ local RESET  = "|r"
 
 local frame = CreateFrame("Frame")
 
+-- The family default skin: Indigo slate. "current" is the original Crimson look,
+-- still one click away in settings.
+local DEFAULT_SKIN = "indigo"
+
 local function EnsureDB()
     if type(XalsArmoireDB) ~= "table" then XalsArmoireDB = {} end
     if type(XalsArmoireCharDB) ~= "table" then XalsArmoireCharDB = {} end
+    -- Skin (colors for every window; see XalsSkins.lua). Applied here, before
+    -- any window is built, so everything picks it up.
+    if XalsArmoireDB.skin == nil then XalsArmoireDB.skin = DEFAULT_SKIN end
+    XalsArmoireDB.skin = addonTable.BrandStyle.ApplySkin(XalsArmoireDB.skin)
 end
 
 function Engine:Init()
