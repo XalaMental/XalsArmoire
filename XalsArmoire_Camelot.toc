@@ -8,7 +8,7 @@
 ## SavedVariables: XalsArmoireDB
 ## SavedVariablesPerCharacter: XalsArmoireCharDB
 ## IconTexture: Interface\AddOns\XalsArmoire\Icon.png
-## OptionalDeps: XalsKeep
+## OptionalDeps: XalsKeep, Baganator, Bagnon, Combuctor, BetterBags, ElvUI, EllesmereUIBags, AdiBags
 
 libs\LibStub\LibStub.lua
 libs\CallbackHandler\CallbackHandler-1.0.lua
@@ -17,6 +17,7 @@ libs\LibDBIcon\LibDBIcon-1.0.lua
 
 Bootstrap.lua
 BrandStyle.lua
+XalsSkins.lua
 ForeverItemNames.lua
 ForeverQuestSources.lua
 ForeverVendorSources.lua
@@ -33,6 +34,7 @@ ZoneAlertIcon.lua
 ItemMarkers.lua
 AppearanceDetail.lua
 CollectionWindow.lua
+Waypoint.lua
 SettingsPanel.lua
 MinimapButton.lua
 ChatCommands.lua
