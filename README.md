@@ -20,10 +20,14 @@ each one.
   "N of M collected" on every header.
 - Where each look comes from, one card per source: the quest and who starts it,
   the vendor, the recipe, the achievement, or the dungeon or raid boss. Set
-  Waypoint buttons put a pin on your map (or a TomTom arrow) at vendors and
-  quest-givers.
-- A small wardrobe icon on missing looks in your loot, Need/Greed rolls, vendor
-  windows and quest rewards, plus a line on item tooltips.
+  Waypoint points Armoire's own arrow at vendors and quest-givers, with pins on
+  the minimap and world map. Go to nearest vendor picks the closest one, and
+  uses Shortest Path Forever's route if you have it.
+- A small wardrobe icon on missing looks in your bags, loot, Need/Greed rolls,
+  vendor windows and quest rewards, plus a line on item tooltips. Bag icons work
+  with Blizzard's bags, Baganator, Bagnon, Combuctor, BetterBags, ElvUI,
+  EllesmereUI Bags and AdiBags.
+- Color skins, and a settings window with a page for each kind of setting.
 - Favorites, a "Vendor items first" sort, a floating zone alert with a count,
   and a separate collection window for what you already own.
 - Opens on the instance you're standing in.
@@ -48,6 +52,8 @@ The same download covers both, and each has its own researched data:
 | `/xao collection` | Open the collection window |
 | `/xao find <name>` | Look up an appearance by name |
 | `/xao zone` | See why the zone icon is or isn't showing |
+| `/xao cancel` | Stop the waypoint arrow or route |
+| `/xao whatsnew` | Show the What's New window again |
 | `/xao options` | Open the settings window |
 | `/xao help` | List the commands |
 
