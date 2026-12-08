@@ -36,6 +36,7 @@ local ICON_PATH = "Interface\\AddOns\\XalsArmoire\\Textures\\MinimapIcon_v1.png"
 local BADGE_RATIO = 22 / 64
 
 local icon
+local DEFAULT_POS = { x = 250, y = 260 }
 
 -- Every appearance in the to-do list that matches the zone you're standing
 -- in right now - not just the first one. Reuses the exact same to-do/zone-
@@ -66,11 +67,21 @@ local function BuildIcon()
     f:RegisterForDrag("LeftButton")
     f:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 
+    -- Scale first, then position - SetPoint offsets are in the frame's own
+    -- scaled units, so applying scale afterward shifted the icon off the
+    -- spot it was saved at.
+    local scale = type(XalsArmoireDB) == "table" and XalsArmoireDB.zoneIconScale or nil
+    f:SetScale(scale or 1.0)
+
+    -- A saved spot is { point, relPoint, x, y }. An older save is just
+    -- { x, y } measured from the screen center - still honored.
     local pos = type(XalsArmoireDB) == "table" and XalsArmoireDB.zoneIconPos or nil
-    if pos and pos.x then
+    if pos and pos.point then
+        f:SetPoint(pos.point, UIParent, pos.relPoint, pos.x, pos.y)
+    elseif pos and pos.x then
         f:SetPoint("CENTER", UIParent, "CENTER", pos.x, pos.y)
     else
-        f:SetPoint("CENTER", UIParent, "CENTER", 250, 260)
+        f:SetPoint("CENTER", UIParent, "CENTER", DEFAULT_POS.x, DEFAULT_POS.y)
     end
 
     -- No circular backing/border - just the bare art, glow behind it,
@@ -116,16 +127,15 @@ local function BuildIcon()
 
     local badgeText = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     badgeText:SetPoint("CENTER", badge, "CENTER", 0, 0)
-    badgeText:SetTextColor(1, 1, 1, 1)
+    badgeText:SetTextColor(Brand.ON_ACCENT[1], Brand.ON_ACCENT[2], Brand.ON_ACCENT[3], 1)
     badge.text = badgeText
 
     f:SetScript("OnDragStart", function(self) self:StartMoving() end)
     f:SetScript("OnDragStop", function(self)
         self:StopMovingOrSizing()
-        local cx, cy = self:GetCenter()
-        local ux, uy = UIParent:GetCenter()
         if type(XalsArmoireDB) == "table" then
-            XalsArmoireDB.zoneIconPos = { x = cx - ux, y = cy - uy }
+            local point, _, relPoint, x, y = self:GetPoint()
+            XalsArmoireDB.zoneIconPos = { point = point, relPoint = relPoint, x = x, y = y }
         end
     end)
 
@@ -159,6 +169,12 @@ local function BuildIcon()
     return f
 end
 
+-- The player can turn this icon off entirely from Settings, same idea as the
+-- minimap button's own show/hide checkbox. Defaults to shown.
+local function IsEnabled()
+    return not (type(XalsArmoireDB) == "table" and XalsArmoireDB.zoneIconHide)
+end
+
 -- Only ever shows while THIS zone genuinely has something - no idle state,
 -- no reason to keep it on screen otherwise.
 function Alert:UpdateVisibility()
@@ -168,7 +184,7 @@ function Alert:UpdateVisibility()
         return
     end
 
-    local zoneEntries = ZoneEntries()
+    local zoneEntries = IsEnabled() and ZoneEntries() or {}
     local hasZoneEntry = #zoneEntries > 0
 
     if not hasZoneEntry then
@@ -183,6 +199,34 @@ function Alert:UpdateVisibility()
     f.badge:Show()
     f.badgeRing:Show()
     f.badge.text:SetText(tostring(#zoneEntries))
+end
+
+-- Backing the Settings checkbox.
+function Alert:SetShown(shown)
+    if type(XalsArmoireDB) == "table" then
+        XalsArmoireDB.zoneIconHide = not shown
+    end
+    Alert:UpdateVisibility()
+end
+
+-- Backing the Settings size slider. Takes effect live - just a frame scale,
+-- no rebuild needed.
+function Alert:ApplyScale()
+    if not icon then return end
+    local scale = type(XalsArmoireDB) == "table" and XalsArmoireDB.zoneIconScale or nil
+    icon:SetScale(scale or 1.0)
+end
+
+-- Backing the Settings "Reset icon position" link - the way back when a
+-- dragged-off-screen or forgotten position leaves the icon impossible to find.
+function Alert:ResetPosition()
+    if type(XalsArmoireDB) == "table" then
+        XalsArmoireDB.zoneIconPos = nil
+    end
+    if icon then
+        icon:ClearAllPoints()
+        icon:SetPoint("CENTER", UIParent, "CENTER", DEFAULT_POS.x, DEFAULT_POS.y)
+    end
 end
 
 -- Call once from Engine's Init, after the collection has been built AND
@@ -202,18 +246,39 @@ if XalsKeep and XalsKeep.RegisterZoneCount then
     end)
 end
 
-function Alert:Init()
-    Data:Ensure()
-    Data:ResolveAll(function(_, _, finished)
-        if not finished then return end
-        initialized = true
-        Alert:UpdateVisibility()
-    end)
+-- After a skin change: recolors the icon that already exists (the glow, the
+-- badge and the badge's number all take the skin's accent).
+function Alert:ApplySkin()
+    if not icon then return end
+    icon.glow:SetVertexColor(Brand.HEADER_COLOR[1], Brand.HEADER_COLOR[2], Brand.HEADER_COLOR[3])
+    icon.badgeRing:SetVertexColor(Brand.BG[1], Brand.BG[2], Brand.BG[3])
+    icon.badge:SetVertexColor(Brand.HEADER_COLOR[1], Brand.HEADER_COLOR[2], Brand.HEADER_COLOR[3])
+    icon.badge.text:SetTextColor(Brand.ON_ACCENT[1], Brand.ON_ACCENT[2], Brand.ON_ACCENT[3], 1)
 end
 
+function Alert:Init()
+    Data:Ensure()
+    initialized = true
+    Alert:UpdateVisibility()
+    -- Entries only count once resolved; start that pass now. ResolveAll
+    -- re-runs UpdateVisibility when it finishes. It used to wait on a one-shot
+    -- "finished" callback here, which a rescan in the middle of the pass (common
+    -- at login) orphaned - the icon then never appeared at all.
+    Data:ResolveAll()
+end
 local frame = CreateFrame("Frame")
 frame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+frame:RegisterEvent("ZONE_CHANGED")
+frame:RegisterEvent("ZONE_CHANGED_INDOORS")
+frame:RegisterEvent("PLAYER_ENTERING_WORLD")
 frame:RegisterEvent("TRANSMOG_COLLECTION_SOURCE_ADDED")
-frame:SetScript("OnEvent", function()
-    if initialized then Alert:UpdateVisibility() end
+frame:SetScript("OnEvent", function(_, event)
+    if not initialized then return end
+    if event == "PLAYER_ENTERING_WORLD" then
+        -- Logging in or reloading fires none of the zone events, and the zone
+        -- text can still be empty on the first check - so look again once the
+        -- loading screen is over.
+        C_Timer.After(1, function() Alert:UpdateVisibility() end)
+    end
+    Alert:UpdateVisibility()
 end)
