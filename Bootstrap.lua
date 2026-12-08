@@ -14,4 +14,5 @@ addonTable.AppearanceDetail = {}
 addonTable.CollectionWindow = {}
 addonTable.SettingsPanel    = {}
 addonTable.MinimapButton    = {}
+addonTable.Waypoint         = {}
 addonTable.ChatCommands     = {}
