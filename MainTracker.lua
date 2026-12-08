@@ -37,11 +37,8 @@ local tabButtons = {}
 
 local function UpdateTabLook()
     for key, btn in pairs(tabButtons) do
-        if key == activeTab then
-            btn.label:SetTextColor(Brand.HEADER_COLOR[1], Brand.HEADER_COLOR[2], Brand.HEADER_COLOR[3], 1)
-        else
-            btn.label:SetTextColor(Brand.SIDEBAR_UNSELECTED[1], Brand.SIDEBAR_UNSELECTED[2], Brand.SIDEBAR_UNSELECTED[3], 1)
-        end
+        local c = (key == activeTab) and Brand.TAB_SELECTED_COLOR or Brand.TAB_COLOR
+        btn.label:SetTextColor(c[1], c[2], c[3], 1)
     end
 end
 
@@ -132,7 +129,7 @@ local function AcquireRow(index)
     row.icon = icon
 
     local source = Brand.FS(row, "", Brand.BODY_FONT_PATH, 11, nil,
-        Brand.GOLD[1], Brand.GOLD[2], Brand.GOLD[3])
+        Brand.DESC_COLOR[1], Brand.DESC_COLOR[2], Brand.DESC_COLOR[3])
     source:SetPoint("RIGHT", row, "RIGHT", -6, 0)
     source:SetJustifyH("RIGHT")
     row.sourceText = source
@@ -142,7 +139,8 @@ local function AcquireRow(index)
     tag:SetJustifyH("RIGHT")
     row.tagText = tag
 
-    local name = Brand.FS(row, "", Brand.BODY_FONT_PATH, 13, nil, 1, 1, 1)
+    local name = Brand.FS(row, "", Brand.BODY_FONT_PATH, 13, nil,
+        Brand.BODY_COLOR[1], Brand.BODY_COLOR[2], Brand.BODY_COLOR[3])
     name:SetPoint("LEFT", icon, "RIGHT", 8, 0)
     -- Name takes whatever room the tag and source labels leave, so a long
     -- item name truncates instead of running underneath them.
@@ -362,11 +360,11 @@ local function FillRows()
             if item.sectionName then
                 row.icon:SetTexture(nil)
                 row.tagText:SetText("")
-                row.sourceText:SetText("|cff999999" .. item.count .. "|r")
+                row.sourceText:SetText("" .. Brand.HEX.DESC .. "" .. item.count .. "|r")
                 local prefix = (item.collapsed and "+  " or "-  ")
                 row.nameText:SetText(prefix .. item.sectionName)
                 if item.isBoss then
-                    row.nameText:SetTextColor(Brand.GOLD[1], Brand.GOLD[2], Brand.GOLD[3])
+                    row.nameText:SetTextColor(Brand.BODY_COLOR[1], Brand.BODY_COLOR[2], Brand.BODY_COLOR[3])
                 else
                     row.nameText:SetTextColor(Brand.HEADER_COLOR[1], Brand.HEADER_COLOR[2], Brand.HEADER_COLOR[3])
                 end
@@ -395,18 +393,18 @@ local function FillRows()
                 -- cheaper than a separate icon/frame in an already-tight
                 -- row, and it's the one thing every row already has room
                 -- to grow by a couple of characters.
-                local favPrefix = Data:IsFavorite(entry.visualID) and "|cffb88c38\226\152\133 |r" or ""
+                local favPrefix = Data:IsFavorite(entry.visualID) and "" .. Brand.HEX.ACCENT .. "\226\152\133 |r" or ""
 
                 row.nameText:SetText(favPrefix .. (displayName
-                or (entry.nameFailed and "|cff777777Name unavailable|r")
-                or "|cff777777Loading...|r"))
+                or (entry.nameFailed and "" .. Brand.HEX.MUTED .. "Name unavailable|r")
+                or "" .. Brand.HEX.MUTED .. "Loading...|r"))
 
                 -- More than one item granting the same look is the whole point of
                 -- tracking looks rather than items, so the source line says so.
                 local n = entry.sourceIDs and #entry.sourceIDs or 0
                 if n > 1 then
                     row.sourceText:SetText(Data:SourceLabel(entry.sourceType) ..
-                        "  |cff777777(" .. n .. ")|r")
+                        "  " .. Brand.HEX.MUTED .. "(" .. n .. ")|r")
                 else
                     row.sourceText:SetText(Data:SourceLabel(entry.sourceType))
                 end
@@ -414,18 +412,19 @@ local function FillRows()
                 -- Tags only carry information while searching. In the plain to-do
                 -- list every row is by definition still needed, so a "Needed" tag
                 -- on all of them would be pure noise.
+                local body, dim = Brand.BODY_COLOR, Brand.DESC_COLOR
                 if typedText == "" then
                     row.tagText:SetText("")
-                    row.nameText:SetTextColor(1, 1, 1)
+                    row.nameText:SetTextColor(body[1], body[2], body[3])
                 elseif entry.isCollected then
-                    row.tagText:SetText("|cff44dd66Collected|r")
-                    row.nameText:SetTextColor(0.65, 0.65, 0.65)
+                    row.tagText:SetText("" .. Brand.HEX.GOOD .. "Collected|r")
+                    row.nameText:SetTextColor(dim[1], dim[2], dim[3])
                 elseif entry.canCollect == false then
-                    row.tagText:SetText("|cffdd5555Can't get|r")
-                    row.nameText:SetTextColor(0.65, 0.65, 0.65)
+                    row.tagText:SetText("" .. Brand.HEX.BAD .. "Can't get|r")
+                    row.nameText:SetTextColor(dim[1], dim[2], dim[3])
                 else
-                    row.tagText:SetText("|cffb88c38Needed|r")
-                    row.nameText:SetTextColor(1, 1, 1)
+                    row.tagText:SetText("" .. Brand.HEX.ACCENT .. "Needed|r")
+                    row.nameText:SetTextColor(body[1], body[2], body[3])
                 end
 
                 row:Show()
@@ -459,7 +458,7 @@ function Tracker:Refresh()
     -- was BUILT with, so a longer label would grow equally in both directions
     -- and overrun the frame's safe margin. Re-anchor left and resize to fit.
     if slotLink and slotLink.label then
-        slotLink.label:SetText(catName .. "  |cffb88c38v|r")
+        slotLink.label:SetText(catName .. "  " .. Brand.HEX.ACCENT .. "v|r")
         slotLink.label:ClearAllPoints()
         slotLink.label:SetPoint("RIGHT", slotLink, "RIGHT", 0, 0)
         slotLink:SetWidth(math.max(40, slotLink.label:GetStringWidth() + 8))
@@ -486,20 +485,20 @@ function Tracker:Refresh()
 
     local stats = Data.stats
     if Data.resolvingAll then
-        countText:SetText("|cff999999Reading your collection...|r")
+        countText:SetText("" .. Brand.HEX.DESC .. "Reading your collection...|r")
     elseif activeTab == "zone" and typedText == "" then
-        countText:SetText(#todo .. " here  |cff999999in " .. (GetRealZoneText() or "?") .. "|r")
+        countText:SetText(#todo .. " here  " .. Brand.HEX.DESC .. "in " .. (GetRealZoneText() or "?") .. "|r")
     elseif typedText ~= "" then
         countText:SetText(#todo .. " match" .. (#todo == 1 and "" or "es") ..
-            "  |cff999999across all appearances|r")
+            "  " .. Brand.HEX.DESC .. "across all appearances|r")
     elseif activeTab == "raids" then
         countText:SetText(shown .. " still to get from raids")
     elseif activeTab == "dungeons" then
         countText:SetText(shown .. " still to get from dungeons")
     elseif slotFilter then
-        countText:SetText(#todo .. " to collect  |cff999999in " .. catName .. "|r")
+        countText:SetText(#todo .. " to collect  " .. Brand.HEX.DESC .. "in " .. catName .. "|r")
     elseif stats then
-        countText:SetText(#todo .. " to collect  |cff999999(" ..
+        countText:SetText(#todo .. " to collect  " .. Brand.HEX.DESC .. "(" ..
             stats.collected .. " of " .. stats.total .. " owned)|r")
     else
         countText:SetText(#todo .. " to collect")
@@ -559,7 +558,7 @@ local function BuildWindow()
     Brand.Title(f, "Appearances to Collect", 22, "TOP", f, "TOP", 0, -Brand.SAFE_MARGIN - 4)
 
     countText = Brand.FS(f, "", Brand.BODY_FONT_PATH, 12, nil,
-        Brand.GOLD[1], Brand.GOLD[2], Brand.GOLD[3])
+        Brand.DESC_COLOR[1], Brand.DESC_COLOR[2], Brand.DESC_COLOR[3])
     countText:SetPoint("TOP", f, "TOP", 0, -44)
 
     -- Tabs. Text links rather than boxed tabs, matching the rest of the suite;
@@ -604,19 +603,17 @@ local function BuildWindow()
     end
     UpdateTabLook()
 
-    -- Search box, directly above the list. Native EditBox per the widget rule,
-    -- with a greyed placeholder.
-    searchBox = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
-    searchBox:SetHeight(20)
+    -- Search box, directly above the list. Brand.MakeEditBox so its fill,
+    -- border and text follow the skin, with a dim placeholder.
+    searchBox = Brand.MakeEditBox(f, 100, 20)
     searchBox:SetPoint("TOPLEFT", f, "TOPLEFT", Brand.SAFE_MARGIN + 14, -93)
     searchBox:SetPoint("TOPRIGHT", f, "TOPRIGHT", -Brand.SAFE_MARGIN - 4, -93)
     searchBox:SetAutoFocus(false)
-    searchBox:SetFontObject("GameFontHighlightSmall")
 
     local placeholder = searchBox:CreateFontString(nil, "OVERLAY")
     placeholder:SetFont(Brand.BODY_FONT_PATH, 12, "")
-    placeholder:SetTextColor(0.5, 0.5, 0.5)
-    placeholder:SetPoint("LEFT", searchBox, "LEFT", 4, 0)
+    placeholder:SetTextColor(Brand.DESC_COLOR[1], Brand.DESC_COLOR[2], Brand.DESC_COLOR[3])
+    placeholder:SetPoint("LEFT", searchBox, "LEFT", 6, 0)
     placeholder:SetText("Search appearances...")
 
     searchBox:SetScript("OnTextChanged", function(self)
@@ -639,7 +636,7 @@ local function BuildWindow()
     quickCheck:SetChecked(quickWinsFirst)
 
     local quickLabel = Brand.FS(f, "Vendor items first (quick wins)",
-        Brand.BODY_FONT_PATH, 13, nil, Brand.GOLD[1], Brand.GOLD[2], Brand.GOLD[3])
+        Brand.BODY_FONT_PATH, 13, nil, Brand.BODY_COLOR[1], Brand.BODY_COLOR[2], Brand.BODY_COLOR[3])
     quickLabel:SetPoint("LEFT", quickCheck, "RIGHT", 8, 0)
     quickLabel:SetJustifyH("LEFT")
 
@@ -699,7 +696,8 @@ local function BuildWindow()
                 btn:SetScript("OnEnter", function(s) s.highlight:Show() end)
                 btn:SetScript("OnLeave", function(s) s.highlight:Hide() end)
 
-                btn.label = Brand.FS(btn, "", Brand.BODY_FONT_PATH, 12, nil, 1, 1, 1)
+                btn.label = Brand.FS(btn, "", Brand.BODY_FONT_PATH, 12, nil,
+                    Brand.BODY_COLOR[1], Brand.BODY_COLOR[2], Brand.BODY_COLOR[3])
                 btn.label:SetPoint("LEFT", btn, "LEFT", 2, 0)
                 btn.label:SetJustifyH("LEFT")
 
@@ -735,7 +733,7 @@ local function BuildWindow()
     scrollTrack:SetPoint("BOTTOMRIGHT", scrollFrame, "BOTTOMRIGHT", 10, 0)
     scrollTrack:SetWidth(8)
     scrollTrack:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-    scrollTrack:SetBackdropColor(1, 1, 1, 0.08)
+    scrollTrack:SetBackdropColor(Brand.TRACK_COLOR[1], Brand.TRACK_COLOR[2], Brand.TRACK_COLOR[3], Brand.TRACK_COLOR[4])
     scrollTrack:Hide()
 
     local scrollThumb = CreateFrame("Slider", nil, scrollTrack)
@@ -874,7 +872,7 @@ local function StartResolving()
                 Tracker:Refresh()
             else
                 countText:SetText(string.format(
-                    "|cff999999Reading your collection... %d / %d|r", done, total))
+                    "" .. Brand.HEX.DESC .. "Reading your collection... %d / %d|r", done, total))
             end
         end
 
@@ -985,6 +983,21 @@ end
 function Tracker:IsShown()
     if frame and frame.keepHost then return frame:IsVisible() end
     return frame and frame:IsShown()
+end
+
+-- After a skin change: drops the window and everything built on it, so the next
+-- Show builds it again in the new colors (windows keep the colors they were
+-- built with). Returns whether it was open, so the caller can reopen it. Inside
+-- the Keep the window belongs to the Keep, so it is left alone there.
+function Tracker:ResetSkin()
+    if XalsKeep or not frame then return false end
+    local wasShown = frame:IsShown()
+    frame:Hide()
+    frame, scrollFrame, scrollChild, content, countText, searchBox = nil, nil, nil, nil, nil, nil
+    slotLink, slotList = nil, nil
+    wipe(rows)
+    wipe(tabButtons)
+    return wasShown
 end
 
 -- Opens the tracker on the Zone tab, for the zone-alert icon's right-click.
