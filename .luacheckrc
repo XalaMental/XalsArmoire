@@ -65,6 +65,7 @@ read_globals = {
     "C_Map",
     "C_SuperTrack",
     "UiMapPoint",
+    "GetCursorPosition",
     "WOW_PROJECT_CAMELOT",
     "WOW_PROJECT_ID",
     "LootFrame",
@@ -80,6 +81,25 @@ read_globals = {
     "NUM_GROUP_LOOT_FRAMES",
     "QuestInfo_Display",
     "MerchantFrame_Update",
+    -- Waypoint.lua / nearest-vendor
+    "issecretvalue",
+    "CreateVector2D",
+    "Minimap",
+    "C_Minimap",
+    "GetCVar",
+    "GetPlayerFacing",
+    "GetMinimapShape",
+    "WorldMapFrame",
+    "InCombatLockdown",
+    "geterrorhandler",
+    "ShortestPathForeverDB", -- optional third-party addon's saved variable
+    -- bag marks
+    "C_Container",
+    "ContainerFrameCombinedBags",
+    "ContainerFrameContainer",
+    "Baganator", -- optional third-party addon, guarded with a nil-check before use
+    "ElvUI",
+    "EUI_Bags",
 }
 
 -- Textures/backdrop tables and long chained SetPoint calls read as "unused
