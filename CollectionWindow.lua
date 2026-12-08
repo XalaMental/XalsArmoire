@@ -44,12 +44,13 @@ local function AcquireRow(index)
     row.icon = icon
 
     local count = Brand.FS(row, "", Brand.BODY_FONT_PATH, 11, nil,
-        Brand.GOLD[1], Brand.GOLD[2], Brand.GOLD[3])
+        Brand.DESC_COLOR[1], Brand.DESC_COLOR[2], Brand.DESC_COLOR[3])
     count:SetPoint("RIGHT", row, "RIGHT", -6, 0)
     count:SetJustifyH("RIGHT")
     row.countText = count
 
-    local name = Brand.FS(row, "", Brand.BODY_FONT_PATH, 13, nil, 1, 1, 1)
+    local name = Brand.FS(row, "", Brand.BODY_FONT_PATH, 13, nil,
+        Brand.BODY_COLOR[1], Brand.BODY_COLOR[2], Brand.BODY_COLOR[3])
     name:SetPoint("LEFT", icon, "RIGHT", 8, 0)
     name:SetPoint("RIGHT", count, "LEFT", -6, 0)
     name:SetJustifyH("LEFT")
@@ -87,7 +88,7 @@ function Collection:Refresh()
     -- name ended up drawn outside the window's own border. Re-anchor the
     -- label to the left edge and resize the button to fit the real text.
     if slotLink and slotLink.label then
-        slotLink.label:SetText(catName .. "  |cffb88c38v|r")
+        slotLink.label:SetText(catName .. "  " .. Brand.HEX.ACCENT .. "v|r")
         slotLink.label:ClearAllPoints()
         slotLink.label:SetPoint("LEFT", slotLink, "LEFT", 0, 0)
         slotLink:SetWidth(math.max(40, slotLink.label:GetStringWidth() + 8))
@@ -110,7 +111,7 @@ function Collection:Refresh()
         end
         table.sort(display, function(a, b) return (a.name or "") < (b.name or "") end)
 
-        countText:SetText(string.format("%d collected  |cff999999(of %d in this slot)|r",
+        countText:SetText(string.format("%d collected  " .. Brand.HEX.DESC .. "(of %d in this slot)|r",
             bucket.collected, bucket.total))
     else
         countText:SetText("")
@@ -141,8 +142,8 @@ function Collection:Refresh()
         end
 
         row.nameText:SetText(displayName
-            or (e.nameFailed and "|cff777777Name unavailable|r")
-            or "|cff777777Loading...|r")
+            or (e.nameFailed and "" .. Brand.HEX.MUTED .. "Name unavailable|r")
+            or "" .. Brand.HEX.MUTED .. "Loading...|r")
         local n = e.sourceIDs and #e.sourceIDs or 0
         row.countText:SetText(n > 1 and (n .. " items") or "")
         row:Show()
@@ -208,7 +209,7 @@ local function BuildWindow()
     Brand.Title(f, "My Collection", 22, "TOP", f, "TOP", 0, -Brand.SAFE_MARGIN - 4)
 
     countText = Brand.FS(f, "", Brand.BODY_FONT_PATH, 12, nil,
-        Brand.GOLD[1], Brand.GOLD[2], Brand.GOLD[3])
+        Brand.DESC_COLOR[1], Brand.DESC_COLOR[2], Brand.DESC_COLOR[3])
     countText:SetPoint("TOP", f, "TOP", 0, -44)
 
     slotLink = Brand.MakeTextLink(f, "Slot", function()
@@ -252,12 +253,13 @@ local function BuildWindow()
                 btn:SetScript("OnEnter", function(s) s.highlight:Show() end)
                 btn:SetScript("OnLeave", function(s) s.highlight:Hide() end)
 
-                btn.label = Brand.FS(btn, "", Brand.BODY_FONT_PATH, 12, nil, 1, 1, 1)
+                btn.label = Brand.FS(btn, "", Brand.BODY_FONT_PATH, 12, nil,
+                    Brand.BODY_COLOR[1], Brand.BODY_COLOR[2], Brand.BODY_COLOR[3])
                 btn.label:SetPoint("LEFT", btn, "LEFT", 2, 0)
                 btn.label:SetJustifyH("LEFT")
 
                 btn.count = Brand.FS(btn, "", Brand.BODY_FONT_PATH, 11, nil,
-                    Brand.GOLD[1], Brand.GOLD[2], Brand.GOLD[3])
+                    Brand.DESC_COLOR[1], Brand.DESC_COLOR[2], Brand.DESC_COLOR[3])
                 btn.count:SetPoint("RIGHT", btn, "RIGHT", -2, 0)
                 btn.count:SetJustifyH("RIGHT")
 
@@ -276,17 +278,15 @@ local function BuildWindow()
         self:SetHeight(16 + shown * SLOT_H)
     end)
 
-    searchBox = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
-    searchBox:SetHeight(20)
+    searchBox = Brand.MakeEditBox(f, 100, 20)
     searchBox:SetPoint("TOPLEFT", f, "TOPLEFT", Brand.SAFE_MARGIN + 14, -93)
     searchBox:SetPoint("TOPRIGHT", f, "TOPRIGHT", -Brand.SAFE_MARGIN - 4, -93)
     searchBox:SetAutoFocus(false)
-    searchBox:SetFontObject("GameFontHighlightSmall")
 
     local placeholder = searchBox:CreateFontString(nil, "OVERLAY")
     placeholder:SetFont(Brand.BODY_FONT_PATH, 12, "")
-    placeholder:SetTextColor(0.5, 0.5, 0.5)
-    placeholder:SetPoint("LEFT", searchBox, "LEFT", 4, 0)
+    placeholder:SetTextColor(Brand.DESC_COLOR[1], Brand.DESC_COLOR[2], Brand.DESC_COLOR[3])
+    placeholder:SetPoint("LEFT", searchBox, "LEFT", 6, 0)
     placeholder:SetText("Search what you own...")
 
     searchBox:SetScript("OnTextChanged", function(self)
@@ -299,7 +299,8 @@ local function BuildWindow()
         self:ClearFocus()
     end)
 
-    progressText = Brand.FS(f, "", Brand.BODY_FONT_PATH, 11, nil, 0.6, 0.6, 0.6)
+    progressText = Brand.FS(f, "", Brand.BODY_FONT_PATH, 11, nil,
+        Brand.DESC_COLOR[1], Brand.DESC_COLOR[2], Brand.DESC_COLOR[3])
     progressText:SetPoint("TOPLEFT", f, "TOPLEFT", Brand.SAFE_MARGIN + 14, -119)
 
     Brand.DrawDivider(f, 0, 137, WIN_W - (Brand.SAFE_MARGIN * 2))
@@ -313,7 +314,7 @@ local function BuildWindow()
     scrollTrack:SetPoint("BOTTOMRIGHT", scrollFrame, "BOTTOMRIGHT", 10, 0)
     scrollTrack:SetWidth(8)
     scrollTrack:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-    scrollTrack:SetBackdropColor(1, 1, 1, 0.08)
+    scrollTrack:SetBackdropColor(Brand.TRACK_COLOR[1], Brand.TRACK_COLOR[2], Brand.TRACK_COLOR[3], Brand.TRACK_COLOR[4])
     scrollTrack:Hide()
 
     local scrollThumb = CreateFrame("Slider", nil, scrollTrack)
@@ -399,4 +400,17 @@ end
 
 function Collection:IsShown()
     return frame and frame:IsShown()
+end
+
+-- After a skin change: drops the window and everything built on it, so the next
+-- Toggle builds it again in the new colors. Returns whether it was open, so the
+-- caller can reopen it.
+function Collection:ResetSkin()
+    if not frame then return false end
+    local wasShown = frame:IsShown()
+    frame:Hide()
+    frame, scrollFrame, scrollChild, content, countText, searchBox = nil, nil, nil, nil, nil, nil
+    slotLink, slotList, progressText = nil, nil, nil
+    wipe(rows)
+    return wasShown
 end
