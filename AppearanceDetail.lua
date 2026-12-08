@@ -27,25 +27,17 @@ local frame
 local function QualityColor(quality)
     local c = quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
     if c and c.hex then return c.hex end
-    return "|cffffffff"
+    return "" .. Brand.HEX.BRIGHT .. ""
 end
 
--- TomTom is preferred when it's installed (a real arrow, distance readout,
--- the works) since it's almost always present; Blizzard's own native
--- waypoint pin is the fallback otherwise, so this still works with nothing
--- else installed. Module-level since both the card pool (built per-show)
--- and BuildFrame (built once) need it.
-local function SetWaypoint(loc)
+-- The family's own guide (Waypoint.lua): our arrow with a live distance, a pin
+-- on the minimap and the world map. TomTom and the game's own pin are no longer
+-- tried - a guide that can fail silently is worse than ours, which always shows.
+-- Module-level since both the card pool (built per-show) and BuildFrame (built
+-- once) need it.
+local function SetWaypoint(loc, label)
     if not loc then return end
-    if TomTom and TomTom.AddMFWaypoint then
-        TomTom:AddMFWaypoint(loc.mapID, nil, loc.x, loc.y, { title = "Xal's Armoire vendor" })
-        print("|cffb88c38Xal's Armoire:|r waypoint set via TomTom.")
-    elseif C_Map and C_Map.SetUserWaypoint and UiMapPoint and UiMapPoint.CreateFromCoordinates then
-        local point = UiMapPoint.CreateFromCoordinates(loc.mapID, loc.x, loc.y)
-        C_Map.SetUserWaypoint(point)
-        if C_SuperTrack then C_SuperTrack.SetSuperTrackedUserWaypoint(true) end
-        print("|cffb88c38Xal's Armoire:|r waypoint set.")
-    end
+    addonTable.Waypoint:Set(loc.mapID, loc.x, loc.y, label)
 end
 
 -- ── Source cards ─────────────────────────────────────────────────
@@ -71,7 +63,8 @@ local function AcquireCard(parent, index)
     card = CreateFrame("Frame", nil, parent)
     Brand.DrawBorder(card, 0)
 
-    local text = Brand.FS(card, "", Brand.BODY_FONT_PATH, 13, nil, 1, 1, 1)
+    local text = Brand.FS(card, "", Brand.BODY_FONT_PATH, 13, nil,
+        Brand.BODY_COLOR[1], Brand.BODY_COLOR[2], Brand.BODY_COLOR[3])
     text:SetPoint("TOPLEFT", card, "TOPLEFT", 8, -8)
     text:SetJustifyH("LEFT")
     text:SetWordWrap(true)
@@ -79,7 +72,7 @@ local function AcquireCard(parent, index)
     card.text = text
 
     local waypointBtn = Brand.MakeTextLink(card, "Set Waypoint", function()
-        SetWaypoint(card.waypointLoc)
+        SetWaypoint(card.waypointLoc, card.waypointLabel)
     end)
     waypointBtn:SetPoint("TOPRIGHT", card, "TOPRIGHT", -8, -8)
     card.waypointBtn = waypointBtn
@@ -134,7 +127,7 @@ local function BuildFrame()
     f.titleText = title
 
     local category = Brand.FS(f, "", Brand.BODY_FONT_PATH, 12, nil,
-        Brand.GOLD[1], Brand.GOLD[2], Brand.GOLD[3])
+        Brand.DESC_COLOR[1], Brand.DESC_COLOR[2], Brand.DESC_COLOR[3])
     category:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
     category:SetJustifyH("LEFT")
     f.categoryText = category
@@ -163,7 +156,8 @@ local function BuildFrame()
     -- data gap) - real sources render as cards instead, built fresh each
     -- Detail:Show since the count varies per item. Kept as one FontString
     -- since these are always a single status message, never a real list.
-    local status = Brand.FS(f, "", Brand.BODY_FONT_PATH, 13, nil, 1, 1, 1)
+    local status = Brand.FS(f, "", Brand.BODY_FONT_PATH, 13, nil,
+        Brand.BODY_COLOR[1], Brand.BODY_COLOR[2], Brand.BODY_COLOR[3])
     status:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -6)
     status:SetPoint("RIGHT", f, "RIGHT", -Brand.SAFE_MARGIN - 4, 0)
     status:SetJustifyH("LEFT")
@@ -171,7 +165,24 @@ local function BuildFrame()
     status:SetSpacing(3)
     f.statusText = status
 
-    local blocked = Brand.FS(f, "", Brand.BODY_FONT_PATH, 12, nil, 0.87, 0.33, 0.33)
+    -- "Go to nearest vendor" (vendors with a known map position). Only shown
+    -- when this look has one; Detail:Show re-anchors the text below it either way.
+    local nav = Brand.MakeTextLink(f, "Go to nearest vendor", function()
+        Detail:GoToNearestVendor()
+    end)
+    nav:Hide()
+    f.navLink = nav
+
+    -- Ends the route (ours, or the one Shortest Path Forever is running for us).
+    local cancel = Brand.MakeTextLink(f, "Cancel route", function()
+        Detail:CancelRoute()
+    end)
+    cancel:SetPoint("LEFT", nav, "RIGHT", 14, 0)
+    cancel:Hide()
+    f.cancelLink = cancel
+
+    local blocked = Brand.FS(f, "", Brand.BODY_FONT_PATH, 12, nil,
+        Brand.BAD_COLOR[1], Brand.BAD_COLOR[2], Brand.BAD_COLOR[3])
     blocked:SetPoint("TOPLEFT", status, "BOTTOMLEFT", 0, -10)
     blocked:SetPoint("RIGHT", f, "RIGHT", -Brand.SAFE_MARGIN - 4, 0)
     blocked:SetJustifyH("LEFT")
@@ -183,7 +194,8 @@ local function BuildFrame()
     itemsHeading:SetPoint("TOPLEFT", blocked, "BOTTOMLEFT", 0, -12)
     f.itemsHeading = itemsHeading
 
-    local items = Brand.FS(f, "", Brand.BODY_FONT_PATH, 12, nil, 1, 1, 1)
+    local items = Brand.FS(f, "", Brand.BODY_FONT_PATH, 12, nil,
+        Brand.BODY_COLOR[1], Brand.BODY_COLOR[2], Brand.BODY_COLOR[3])
     items:SetPoint("TOPLEFT", itemsHeading, "BOTTOMLEFT", 0, -6)
     items:SetPoint("RIGHT", f, "RIGHT", -Brand.SAFE_MARGIN - 4, 0)
     items:SetJustifyH("LEFT")
@@ -246,7 +258,7 @@ function Detail:Show(entry)
 
     local category = Data:SourceLabel(entry.sourceType)
     if #details > 1 then
-        category = category .. "  |cff999999(" .. #details .. " items share this look)|r"
+        category = category .. "  " .. Brand.HEX.DESC .. "(" .. #details .. " items share this look)|r"
     end
     f.categoryText:SetText(category)
 
@@ -265,10 +277,14 @@ function Detail:Show(entry)
     -- than showing nothing.
     local researchable, researched = false, false
 
-    local function Add(text, waypointLoc)
+    -- Vendors with a known spot, for "Go to nearest vendor": { map, x, y (as a
+    -- percent), vendor, zone, note }.
+    local vendorSpots = {}
+
+    local function Add(text, waypointLoc, label)
         if text and text ~= "" and not seen[text] then
             seen[text] = true
-            sourceEntries[#sourceEntries + 1] = { text = text, waypointLoc = waypointLoc }
+            sourceEntries[#sourceEntries + 1] = { text = text, waypointLoc = waypointLoc, label = label }
             researched = true
         end
     end
@@ -287,11 +303,11 @@ function Detail:Show(entry)
                 -- the only thing on offer.
                 local n = Data:QuestRewardCount(q.questID)
                 local line = (n and n > 1)
-                    and ("One of " .. n .. " rewards from |cffffffff" .. q.quest .. "|r")
-                    or ("Rewarded by |cffffffff" .. q.quest .. "|r")
+                    and ("One of " .. n .. " rewards from " .. Brand.HEX.BRIGHT .. "" .. q.quest .. "|r")
+                    or ("Rewarded by " .. Brand.HEX.BRIGHT .. "" .. q.quest .. "|r")
                 local waypointLoc
                 if q.start and q.start ~= "" then
-                    line = line .. "\n   |cff999999" .. q.start .. "|r"
+                    line = line .. "\n   " .. Brand.HEX.DESC .. "" .. q.start .. "|r"
                     -- q.start is free text ("Starts from Pip Quickwit") -
                     -- the giver's own NAME is all QuestGiverLocations.lua is
                     -- keyed by, so pull it back out the same way the
@@ -305,12 +321,12 @@ function Detail:Show(entry)
                     end
                 end
                 if q.zone and q.zone ~= "" then
-                    line = line .. "\n   |cff999999" .. q.zone .. "|r"
+                    line = line .. "\n   " .. Brand.HEX.DESC .. "" .. q.zone .. "|r"
                 end
                 if FOREVER and q.note and q.note ~= "" then
-                    line = line .. "\n   |cff999999" .. q.note .. "|r"
+                    line = line .. "\n   " .. Brand.HEX.DESC .. "" .. q.note .. "|r"
                 end
-                Add(line, waypointLoc)
+                Add(line, waypointLoc, q.start and q.start:match("^Starts from (.+)$") or q.quest)
             end
         end
 
@@ -329,9 +345,9 @@ function Detail:Show(entry)
 
                 for k = 1, #(list or {}) do
                     local e = list[k]
-                    local line = "|cffffffff" .. (e.vendor or "?") .. "|r"
+                    local line = "" .. Brand.HEX.BRIGHT .. "" .. (e.vendor or "?") .. "|r"
                     if e.zone and e.zone ~= "" then
-                        line = line .. "  |cff999999-|r  " .. e.zone
+                        line = line .. "  " .. Brand.HEX.DESC .. "-|r  " .. e.zone
                     end
                     -- `cost` is deliberately NOT shown. The addon's job is
                     -- WHERE to get something, not what it costs. Prices go
@@ -342,7 +358,7 @@ function Detail:Show(entry)
                     -- the player. The field stays in the data; only the
                     -- display drops it.
                     if e.note and e.note ~= "" then
-                        line = line .. "\n   |cff999999" .. e.note .. "|r"
+                        line = line .. "\n   " .. Brand.HEX.DESC .. "" .. e.note .. "|r"
                     end
                     -- VendorSources.lua only ever recorded a NAME, so this is
                     -- a best-effort cross-reference against the shared
@@ -357,8 +373,20 @@ function Detail:Show(entry)
                         if #locs == 1 then
                             waypointLoc = locs[1]
                         end
+                        -- Every known spot counts for the nearest-vendor pick,
+                        -- ambiguous names included: it's the closest one that
+                        -- matters there, not which NPC.
+                        for li = 1, #locs do
+                            local L = locs[li]
+                            if L.mapID and L.x and L.y then
+                                vendorSpots[#vendorSpots + 1] = {
+                                    map = L.mapID, x = L.x * 100, y = L.y * 100,
+                                    vendor = e.vendor, zone = e.zone, note = e.note,
+                                }
+                            end
+                        end
                     end
-                    Add(line, waypointLoc)
+                    Add(line, waypointLoc, e.vendor)
                 end
 
                 -- `seasonal` is deliberately NOT shown, and the reason is
@@ -386,14 +414,14 @@ function Detail:Show(entry)
             local p = itemID and addonTable.ProfessionSources
                 and addonTable.ProfessionSources[itemID]
             if p and p.profession then
-                local line = "Crafted with |cffffffff" .. p.profession .. "|r"
+                local line = "Crafted with " .. Brand.HEX.BRIGHT .. "" .. p.profession .. "|r"
                 -- Recipes are almost always named identically to the item they
                 -- produce, so repeating it back adds nothing.
                 if p.recipe and p.recipe ~= "" and p.recipe ~= (p.name or entry.name) then
-                    line = line .. "\n   |cff999999Recipe: " .. p.recipe .. "|r"
+                    line = line .. "\n   " .. Brand.HEX.DESC .. "Recipe: " .. p.recipe .. "|r"
                 end
                 if p.recipeSource and p.recipeSource ~= "" then
-                    line = line .. "\n   |cff999999" .. p.recipeSource .. "|r"
+                    line = line .. "\n   " .. Brand.HEX.DESC .. "" .. p.recipeSource .. "|r"
                 end
                 Add(line)
             end
@@ -409,7 +437,7 @@ function Detail:Show(entry)
             local a = itemID and addonTable.AchievementSources
                 and addonTable.AchievementSources[itemID]
             if a and a.achievement then
-                Add("Awarded by |cffffffff" .. a.achievement .. "|r")
+                Add("Awarded by " .. Brand.HEX.BRIGHT .. "" .. a.achievement .. "|r")
             end
         end
     end
@@ -422,20 +450,20 @@ function Detail:Show(entry)
         if dv then
             local line
             if dv.title then
-                line = "Sold by |cffffffff" .. dv.title .. "|r"
+                line = "Sold by " .. Brand.HEX.BRIGHT .. "" .. dv.title .. "|r"
             else
-                line = "Delve  |cff999999-|r  |cffffffff" .. dv.delve .. "|r"
+                line = "Delve  " .. Brand.HEX.DESC .. "-|r  " .. Brand.HEX.BRIGHT .. "" .. dv.delve .. "|r"
             end
             if dv.where and dv.where ~= "" then
-                line = line .. "\n   |cff999999" .. dv.where .. "|r"
+                line = line .. "\n   " .. Brand.HEX.DESC .. "" .. dv.where .. "|r"
             end
             if dv.requires and dv.requires ~= "" then
-                line = line .. "\n   |cff999999Requires " .. dv.requires .. "|r"
+                line = line .. "\n   " .. Brand.HEX.DESC .. "Requires " .. dv.requires .. "|r"
             end
             if dv.entrance and dv.entrance ~= "" then
-                line = line .. "\n   |cff999999" .. dv.entrance .. "|r"
+                line = line .. "\n   " .. Brand.HEX.DESC .. "" .. dv.entrance .. "|r"
             end
-            Add(line, dv.waypoint)
+            Add(line, dv.waypoint, dv.title or dv.delve)
         end
     end
 
@@ -447,7 +475,7 @@ function Detail:Show(entry)
         if ds and ds.text then
             local line = ds.text
             if ds.zones and #ds.zones > 0 then
-                line = line .. "\n   |cff999999" .. table.concat(ds.zones, ", ") .. "|r"
+                line = line .. "\n   " .. Brand.HEX.DESC .. "" .. table.concat(ds.zones, ", ") .. "|r"
             end
             Add(line)
         end
@@ -458,10 +486,10 @@ function Detail:Show(entry)
             local drop = details[i].drops[k]
             local where = drop.instance or ""
             if drop.encounter and drop.encounter ~= "" then
-                where = where .. "  |cff999999-|r  " .. drop.encounter
+                where = where .. "  " .. Brand.HEX.DESC .. "-|r  " .. drop.encounter
             end
             if drop.difficulties and #drop.difficulties > 0 then
-                where = where .. "  |cff777777(" ..
+                where = where .. "  " .. Brand.HEX.MUTED .. "(" ..
                     table.concat(drop.difficulties, ", ") .. ")|r"
             end
             Add(where)
@@ -489,6 +517,7 @@ function Detail:Show(entry)
             card:SetPoint("RIGHT", f, "RIGHT", -Brand.SAFE_MARGIN - 4, 0)
 
             card.waypointLoc = entryInfo.waypointLoc
+            card.waypointLabel = entryInfo.label
             if entryInfo.waypointLoc then
                 card.waypointBtn:Show()
                 -- Reserve room on the right for the button regardless of
@@ -540,7 +569,7 @@ function Detail:Show(entry)
             -- World Drop with a researched creature/rare behind it - the
             -- client itself never carries this, only Wowhead's own
             -- rare-loot guides do.
-            status = "Dropped by |cffffffff" .. entry.worldDropCreature .. "|r."
+            status = "Dropped by " .. Brand.HEX.BRIGHT .. "" .. entry.worldDropCreature .. "|r."
         else
             -- World drops and the like genuinely have nowhere to point at.
             status = "The game doesn't record a location for this one - it comes from " ..
@@ -551,8 +580,21 @@ function Detail:Show(entry)
         lastAnchor = f.statusText
     end
 
+    -- The nav links sit under the source cards when this look has a vendor with
+    -- a known position; everything below re-anchors to whichever is last.
+    f.vendorSpots = vendorSpots
     f.blockedText:ClearAllPoints()
-    f.blockedText:SetPoint("TOPLEFT", lastAnchor, "BOTTOMLEFT", 0, -10)
+    if #vendorSpots > 0 then
+        f.navLink:ClearAllPoints()
+        f.navLink:SetPoint("TOPLEFT", lastAnchor, "BOTTOMLEFT", 0, -10)
+        f.navLink:Show()
+        f.cancelLink:Show()
+        f.blockedText:SetPoint("TOPLEFT", f.navLink, "BOTTOMLEFT", 0, -10)
+    else
+        f.navLink:Hide()
+        f.cancelLink:Hide()
+        f.blockedText:SetPoint("TOPLEFT", lastAnchor, "BOTTOMLEFT", 0, -10)
+    end
     f.blockedText:SetPoint("RIGHT", f, "RIGHT", -Brand.SAFE_MARGIN - 4, 0)
 
     -- The client's own reason this character can't collect it, if there is one.
@@ -573,9 +615,9 @@ function Detail:Show(entry)
         -- implies progress that doesn't exist in this system and makes a look
         -- you already own read as 11% done.
         if entry.isCollected then
-            f.itemsHeading:SetText("Items with this look  |cff44dd66(you have it)|r")
+            f.itemsHeading:SetText("Items with this look  " .. Brand.HEX.GOOD .. "(you have it)|r")
         else
-            f.itemsHeading:SetText("Items with this look  |cff999999(any one grants it)|r")
+            f.itemsHeading:SetText("Items with this look  " .. Brand.HEX.DESC .. "(any one grants it)|r")
         end
 
         local itemLines = {}
@@ -583,14 +625,14 @@ function Detail:Show(entry)
             local d = details[i]
             -- The tick marks which specific item you got the look from, not
             -- something still owed.
-            local mark = d.isCollected and "|cff44dd66v|r  " or "|cff777777-|r  "
+            local mark = d.isCollected and "" .. Brand.HEX.GOOD .. "v|r  " or "" .. Brand.HEX.MUTED .. "-|r  "
             -- A name that's actually missing (still loading) and a name the
             -- server explicitly refused are different things - the second
             -- one is never coming, so it must not just say "Loading..."
             -- forever. FailItemName marks this same row table directly.
             local label = d.name
-                or (d.nameFailed and "|cff777777Name unavailable|r")
-                or "|cff777777Loading...|r"
+                or (d.nameFailed and "" .. Brand.HEX.MUTED .. "Name unavailable|r")
+                or "" .. Brand.HEX.MUTED .. "Loading...|r"
             itemLines[#itemLines + 1] = mark .. QualityColor(d.quality) .. label .. "|r"
         end
         f.itemsText:SetText(table.concat(itemLines, "\n"))
@@ -628,6 +670,177 @@ function Detail:Show(entry)
     f:Show()
 end
 
+-- ── Go to the nearest vendor ─────────────────────────────────
+-- Picks the closest vendor (for the player's faction) out of the ones this
+-- look is sold by, and points our own arrow at it (Shortest Path Forever plans
+-- the walking route too, when it's installed). Positions are a map id plus x/y
+-- as a percent of that map.
+local function PlayerWorldPoint()
+    if not (C_Map and C_Map.GetBestMapForUnit and C_Map.GetPlayerMapPosition
+        and C_Map.GetWorldPosFromMapPos and CreateVector2D) then
+        return nil
+    end
+    local mapID = C_Map.GetBestMapForUnit("player")
+    local pos = mapID and C_Map.GetPlayerMapPosition(mapID, "player")
+    if not pos then return nil end
+    local px, py = pos:GetXY()
+    if not px or (px == 0 and py == 0) then return nil end
+    local continent, world = C_Map.GetWorldPosFromMapPos(mapID, CreateVector2D(px, py))
+    if not continent or not world then return nil end
+    local wx, wy = world:GetXY()
+    return continent, wx, wy
+end
+
+-- Picks the vendor and starts guidance; returns a short plain-words result for
+-- the link to show (or nil when there's nothing to do).
+local function GoToNearestVendor(f)
+    local spots = f and f.vendorSpots
+    if not spots or #spots == 0 then return nil end
+
+    local mine = UnitFactionGroup and UnitFactionGroup("player")
+    local pc, pwx, pwy = PlayerWorldPoint()
+
+    local best, bestYards
+    local fallback
+    for i = 1, #spots do
+        local e = spots[i]
+        local note = e.note or ""
+        local wrongSide = (mine == "Alliance" and note:find("Horde only", 1, true))
+            or (mine == "Horde" and note:find("Alliance only", 1, true))
+        if not wrongSide then
+            fallback = fallback or e
+            if pc and C_Map.GetWorldPosFromMapPos and CreateVector2D then
+                local c, world = C_Map.GetWorldPosFromMapPos(e.map, CreateVector2D(e.x / 100, e.y / 100))
+                if c == pc and world then
+                    local wx, wy = world:GetXY()
+                    local yards = math.sqrt((wx - pwx) ^ 2 + (wy - pwy) ^ 2)
+                    if not bestYards or yards < bestYards then
+                        best, bestYards = e, yards
+                    end
+                end
+            end
+        end
+    end
+    -- Nobody on this continent (or no position): the first vendor for the
+    -- player's side, so there's always somewhere to head.
+    best = best or fallback
+    if not best then
+        return "No vendor for your faction"
+    end
+
+    -- Ways to guide the player, in order:
+    --  1. Shortest Path Forever, when installed and it accepts the destination -
+    --     it plans a real walking route (round mountains, through gates, with
+    --     flights and boats) and draws it itself, the same as Xal's Xpedited
+    --     Routes uses it.
+    --  2. Our own arrow and map pins, always - the default when Shortest Path
+    --     Forever isn't there, and a backup pointer when it is.
+    local label = best.vendor .. (best.zone and (" - " .. best.zone) or "")
+    local spf = _G.ShortestPathForever
+    local whyNot -- plain-words reason Shortest Path Forever didn't take it
+    if type(spf) ~= "table" then
+        whyNot = "Shortest Path Forever isn't loaded"
+    elseif type(spf.API) ~= "table" or type(spf.API.Navigate) ~= "function" then
+        whyNot = "Shortest Path Forever has no route call"
+    elseif InCombatLockdown() then
+        whyNot = "no routes in combat"
+    elseif type(ShortestPathForeverDB) == "table" and ShortestPathForeverDB.journey == false then
+        whyNot = "its Journey setting is off"
+    else
+        local ok, started = pcall(spf.API.Navigate, "XalsArmoire", best.map, best.x / 100, best.y / 100, label)
+        if ok and started == true then
+            -- Shortest Path Forever draws the walking route. Our arrow stays up
+            -- too: its own guide can be swapped for another addon's (a quest, say)
+            -- or hidden, and then there'd be nothing pointing at the vendor.
+            addonTable.Waypoint:Set(best.map, best.x / 100, best.y / 100, label)
+
+            -- A moment later, ask it whether it is really guiding our route.
+            -- Polestar steps aside for a Shortest Path Forever journey that's
+            -- guided, so if the route was dropped or its guide is off, nothing
+            -- of theirs shows. Turn the guide on if it was left off; otherwise
+            -- the link says why it was dropped.
+            C_Timer.After(1.5, function()
+                local api = spf.API
+                local okStop, stop = pcall(api.CurrentStop, "XalsArmoire")
+                local okActive, active = pcall(api.Active)
+                local text
+                if okStop and stop then
+                    if okActive and active then
+                        text = "Shortest Path Forever is guiding you"
+                    else
+                        if type(api.Resume) == "function" then pcall(api.Resume, "XalsArmoire") end
+                        text = "Shortest Path Forever had its guide off - turned it on"
+                    end
+                else
+                    local okWhy, why = pcall(api.Ended, "XalsArmoire")
+                    text = "Shortest Path Forever dropped the route"
+                        .. ((okWhy and type(why) == "string") and (" (" .. why .. ")") or "")
+                end
+                local link = f.navLink
+                if link and link.label then
+                    link.label:SetText(text)
+                    link:Remeasure()
+                end
+            end)
+            return "Route started to " .. best.vendor
+        end
+        whyNot = ok and "Shortest Path Forever refused the spot" or ("Shortest Path Forever errored: " .. tostring(started))
+    end
+
+    -- Our own arrow and map pins are the default (Jason, 2026-11-16). TomTom
+    -- and the game's own waypoint are no longer tried: TomTom reported a
+    -- waypoint set while showing nothing, and a guide that can fail silently
+    -- is worse than ours, which always shows.
+    -- Ours is the only guide now: end any route of ours Shortest Path Forever
+    -- is still drawing from an earlier click.
+    if type(spf) == "table" and type(spf.API) == "table" and type(spf.API.Cancel) == "function" then
+        pcall(spf.API.Cancel, "XalsArmoire")
+    end
+    addonTable.Waypoint:Set(best.map, best.x / 100, best.y / 100, label)
+    return "Arrow pointing to " .. best.vendor .. " (" .. whyNot .. ")"
+end
+
+-- The link's click. Says what happened in the link's own text for a few
+-- seconds (so a click is never silent), and hands any error to the game's
+-- error handler instead of swallowing it.
+function Detail:GoToNearestVendor()
+    local f = frame
+    if not (f and f.navLink) then return end
+    local ok, result = pcall(GoToNearestVendor, f)
+    if not ok then
+        geterrorhandler()(result)
+        result = "Couldn't set a waypoint"
+    end
+    if not result then return end
+
+    local link = f.navLink
+    link.label:SetText(result)
+    link:Remeasure()
+    C_Timer.After(5, function()
+        if link.label then
+            link.label:SetText("Go to nearest vendor")
+            link:Remeasure()
+        end
+    end)
+end
+
+-- The "Cancel route" link. Says what happened in its own text for a few seconds.
+function Detail:CancelRoute()
+    local f = frame
+    if not (f and f.cancelLink) then return end
+    local had = addonTable.Waypoint:CancelAll()
+
+    local link = f.cancelLink
+    link.label:SetText(had and "Route cancelled" or "No route running")
+    link:Remeasure()
+    C_Timer.After(3, function()
+        if link.label then
+            link.label:SetText("Cancel route")
+            link:Remeasure()
+        end
+    end)
+end
+
 -- Re-renders whatever is currently open. Used when item names arrive from the
 -- server after the popup was already drawn.
 function Detail:Refresh()
@@ -638,4 +851,17 @@ end
 
 function Detail:IsShown()
     return frame and frame:IsShown()
+end
+
+-- After a skin change: drops the popup (and its source cards, which hang off it)
+-- so the next Show builds it again in the new colors. Returns the entry it was
+-- showing (or nil), so the caller can reopen it.
+function Detail:ResetSkin()
+    if not frame then return nil end
+    local entry = frame:IsShown() and frame.entry or nil
+    frame:Hide()
+    for i = 1, #cardPool do cardPool[i]:Hide() end
+    wipe(cardPool)
+    frame = nil
+    return entry
 end
